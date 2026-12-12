@@ -33,3 +33,18 @@ mystery rooms, draft a deck of burning sigils, and defeat the Ashen Archivist.
 
 Entered in the [make.fun roguelike deckbuilder bounty](https://make.fun/c/best-roguelike-deckbuilder-game-20261212-1600).
 MIT licensed.
+
+## What's new in v2
+
+- **31 cards** with synergy engines: Burn amplification (Cinder Heart),
+  Thorns (Thornmail Sigil), combo-doubling (Echo Sigil), all-enemy Wildfire.
+- **Sigil Combo**: chain 3 cards in a turn to refund 1 Energy and draw 1 —
+  cheap-card sequencing now matters as much as raw damage.
+- **Potions**: 3 slots, dropped after fights, drinkable any time on your
+  turn (damage-all, Block, Energy+draw, heal).
+- **12 relics** that warp the run, including a Phoenix Feather revive and
+  the Ash Crown (+1 max Energy, enemies +1 Strength).
+- **Elites enrage** below half HP and **the Archivist ignites Phase 2** —
+  fights visibly change instead of just getting shorter.
+- Full-width burning-library stage with named relic/potion/combo trays and a
+  stair-progress strip, so the whole run state reads at a glance.

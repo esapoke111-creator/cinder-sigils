@@ -1,10 +1,10 @@
 // Cinder Sigils — game state, screen flow, input and the ember backdrop.
-import { CARD_LIBRARY, STARTER_DECK, RELICS, makeCard, needsTarget } from "./cards.js";
+import { CARD_LIBRARY, STARTER_DECK, RELICS, POTIONS, rollPotion, makeCard, needsTarget } from "./cards.js";
 import { encounterFor } from "./enemies.js";
 import { generateMap, availableNodes, nodeById, mysteryOutcome } from "./map.js";
 import {
   createCombat, startPlayerTurn, playCard, discardHand, enemyAct,
-  finishEnemyPhase, rollRewardCards, rollRelic, goldForWin,
+  finishEnemyPhase, rollRewardCards, rollRelic, goldForWin, usePotion,
 } from "./combat.js";
 import {
   titleHtml, mapHtml, combatHtml, rewardHtml, restHtml, shopHtml,
@@ -40,7 +40,8 @@ function newRun(seed) {
   run = {
     hp: 80, maxHp: 80, gold: 45, floor: 1,
     deck: STARTER_DECK.map((id) => makeCard(id)),
-    relics: [], map: generateMap(rng),
+    relics: [], potions: ["emberDraught", null, null], phoenixUsed: false,
+    map: generateMap(rng),
     currentNodeId: null, floorsCleared: 0,
     combat: null, pendingReward: null, pendingRelic: null,
     shop: null, shopMode: null, restMode: null,
@@ -241,7 +242,14 @@ function afterCombatIfOver() {
       relic = rollRelic(run, rng);
       if (relic) gainRelic(relic);
     }
-    run.pendingReward = { gold, relic, cards: rollRewardCards(run, rng) };
+    let potion = null;
+    const emptySlot = run.potions.indexOf(null);
+    const dropChance = node?.type === "elite" && run.relics.includes("alchemistBelt") ? 1 : 0.35;
+    if (emptySlot >= 0 && rng() < dropChance) {
+      potion = rollPotion(rng);
+      run.potions[emptySlot] = potion;
+    }
+    run.pendingReward = { gold, relic, potion, cards: rollRewardCards(run, rng) };
     screen = "reward";
     render();
   }, 780);
@@ -325,6 +333,11 @@ function handleAction(action, el, event) {
       break;
     case "map-node": enterNode(el.dataset.id); break;
     case "card": clickCard(Number(el.dataset.uid)); break;
+    case "use-potion": {
+      const result = usePotion(run, Number(el.dataset.slot), rng, hooks);
+      if (result.ok) { render(); afterCombatIfOver(); }
+      break;
+    }
     case "enemy": clickEnemy(Number(el.dataset.uid)); break;
     case "end-turn": endTurn(); break;
     case "show-deck": showDeck = true; sfx.click(); render(); break;
@@ -342,7 +355,7 @@ function handleAction(action, el, event) {
     case "toggle-mute": toast(sfx.toggleMute() ? "Sound off 🔇" : "Sound on 🔊"); break;
     case "reward-card": {
       const id = el.dataset.id;
-      run.deck.push(makeCard(id));
+      run.deck.push(makeCard(id, Boolean(run.pendingReward?.upgraded?.includes(id))));
       toast(`${CARD_LIBRARY[id].name} added to your deck 🂠`);
       sfx.gold();
       run.pendingReward = null;
@@ -502,8 +515,8 @@ function setupDemoState(name) {
     markPathTo(elite.id);
     run.currentNodeId = elite.id;
     run.floor = 5;
-    run.pendingReward = { gold: 86, relic: "warDrum",
-      cards: ["meteor", "stormSigil", "executioner"] };
+    run.pendingReward = { gold: 86, relic: "warDrum", potion: "elixir",
+      upgraded: ["meteor"], cards: ["meteor", "echoSigil", "cinderHeart"] };
     screen = "reward";
   } else if (name === "boss") {
     enrichDeck([["flameWave", true], ["expose", true], ["twinFangs", true],
@@ -512,17 +525,19 @@ function setupDemoState(name) {
       ["sparkDart", true], ["aegisRune", true]]);
     run.maxHp = 80; run.hp = 28; run.gold = 212; // becomes 38/90 with Ember Heart
     gainRelic("emberHeart"); gainRelic("brassBell");
-    gainRelic("warDrum"); gainRelic("fangAmulet");
+    gainRelic("warDrum"); gainRelic("phoenixFeather");
+    run.potions = ["salve", "emberDraught", null];
     markPathTo("boss");
     run.currentNodeId = "boss";
     run.floor = 8;
     createCombat(run, ["ashenArchivist"], rng);
     const c = run.combat;
     const boss = c.enemies[0];
-    boss.hp = 74; boss.maxHp = 138; boss.strength = 2;
+    boss.hp = 61; boss.maxHp = 138; boss.strength = 4; boss.phase2 = true;
     boss.vulnerable = 2; boss.burn = 3; boss.block = 0;
     boss.patternIndex = 5; boss.intent = boss.pattern[5];
     c.turn = 6; c.energy = 3; c.block = 11; c.strength = 2; c.plated = 3;
+    c.combo = 3; c.comboBonusUsed = true;
     c.hand = [makeCard("grandCleave", true), makeCard("fanFlames"),
       makeCard("bloodPact"), makeCard("ironWall", true), makeCard("secondWind")];
     c.drawPile = run.deck.slice(0, 8);
@@ -531,14 +546,15 @@ function setupDemoState(name) {
     run.log = ["⚔ The Ashen Archivist blocks the stair!",
       "Played Expose+. The Archivist is Vulnerable.",
       "Fan the Flames is ready — Burn 3 will bite hard.",
-      "⚠ Intent: a crushing 18-damage blow. Block or kill first!"];
+      "🔥 PHASE 2! Intent: a crushing 20-damage blow. Block or kill first!"];
     hooks.float(`e${boss.uid}`, "-18", "crit");
     screen = "combat";
   } else { // cover: an elite fight mid-climb, everything on screen at once
     enrichDeck([["flameWave", true], ["expose", false], ["twinFangs", false],
       ["executioner", false], ["aegisRune", true], ["kindling", false]]);
     run.maxHp = 72; run.hp = 44; run.gold = 137; // becomes 54/82 with Ember Heart
-    gainRelic("emberHeart"); gainRelic("warDrum"); gainRelic("thornCharm");
+    gainRelic("emberHeart"); gainRelic("warDrum"); gainRelic("comboCharm");
+    run.potions = ["emberDraught", "elixir", null];
     const elite = run.map.find((n) => n.floor === 4 && n.type === "elite")
       ?? run.map.find((n) => n.floor === 4);
     markPathTo(elite.id);
@@ -551,7 +567,7 @@ function setupDemoState(name) {
     knight.patternIndex = 0; knight.intent = knight.pattern[0];
     hag.hp = 29; hag.maxHp = 44; hag.poison = 3;
     hag.patternIndex = 1; hag.intent = hag.pattern[1];
-    c.turn = 3; c.energy = 3; c.block = 8; c.strength = 1;
+    c.turn = 3; c.energy = 3; c.block = 8; c.strength = 1; c.combo = 2;
     c.hand = [makeCard("flameWave", true), makeCard("expose"),
       makeCard("twinFangs"), makeCard("aegisRune", true), makeCard("executioner")];
     c.drawPile = run.deck.slice(0, 7);

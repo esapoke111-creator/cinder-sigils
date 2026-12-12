@@ -1,7 +1,11 @@
 // Rendering: every screen is HTML built from run state; main.js binds clicks.
-import { CARD_LIBRARY, RELICS, cardDef } from "./cards.js";
+import { CARD_LIBRARY, RELICS, POTIONS, cardDef } from "./cards.js";
 import { intentText, intentHint } from "./enemies.js";
 import { NODE_META, availableNodes } from "./map.js";
+import {
+  backdropSvg, relicTrayHtml, potionTrayHtml, comboMeterHtml,
+  stairStripHtml, objectiveBannerHtml,
+} from "./scene.js";
 
 export function esc(text) {
   return String(text).replace(/[&<>"']/g, (ch) => ({
@@ -217,7 +221,9 @@ function enemyHtml(run, enemy, floats) {
       <small>${esc(intentHint(enemy.intent))}</small>
     </div>
     <div class="enemy-art">${enemyArt(enemy)}${floatsHtml(floats, `e${enemy.uid}`)}</div>
-    <div class="enemy-name">${esc(enemy.name)}${enemy.boss ? " ♛" : ""}</div>
+    <div class="enemy-name">${esc(enemy.name)}${enemy.boss ? " ♛" : ""}
+      ${enemy.phase2 ? '<span class="phase-badge">🔥 PHASE 2</span>' : ""}
+      ${enemy.enraged ? '<span class="phase-badge">💢 ENRAGED</span>' : ""}</div>
     ${hpBar(enemy.hp, enemy.maxHp, "enemy-hp")}
     ${statusChips(enemy)}
   </div>`;
@@ -239,14 +245,22 @@ export function combatHtml(run, floats) {
     : "Click a card to play it · keys 1–9 work too";
   return `<div class="screen combat-screen">
     ${hudHtml(run)}
+    <div class="tray-row">
+      ${stairStripHtml(run)}
+      ${relicTrayHtml(run)}
+      ${potionTrayHtml(run)}
+      ${comboMeterHtml(c)}
+    </div>
     <main class="stage">
       <section class="arena">
         <div class="arena-top">
           <span class="room-label">${esc(roomLabel)}</span>
           <span class="turn-label">TURN ${c.turn}</span>
+          ${objectiveBannerHtml(node)}
           <span class="arena-hint">${hint}</span>
         </div>
         <div class="battlefield">
+          ${backdropSvg(run.floor, node?.type)}
           <div class="player-zone">
             <div class="player-art">${playerArt()}${floatsHtml(floats, "player")}</div>
             <div class="enemy-name">Sigil Keeper (you)</div>
@@ -272,20 +286,9 @@ export function combatHtml(run, floats) {
               <span class="pile-count">${c.discardPile.length}</span><small>DISCARD</small></div>
           </div>
         </div>
+        <div class="log-strip"><span class="tray-label">📜 LOG</span>${run.log.slice(-2).map((line) =>
+          `<span class="log-line">${esc(line)}</span>`).join('<span class="log-sep">·</span>')}</div>
       </section>
-      <aside class="rail">
-        ${miniMapHtml(run)}
-        <div class="objective">${node?.type === "boss"
-          ? "♛ <b>FINAL BOSS</b><span>Win and the library burns free.</span>"
-          : node?.type === "elite"
-            ? "☠ <b>ELITE FIGHT</b><span>Win: draft a card + claim a relic.</span>"
-            : "⚔ <b>ROOM REWARD</b><span>Win: gold + draft 1 of 3 cards.</span>"}</div>
-        <div class="rail-title">📜 BATTLE LOG</div>
-        <div class="log">${run.log.slice(-7).map((line) =>
-          `<div class="log-line">${esc(line)}</div>`).join("")}</div>
-        <div class="rail-tip">💡 Vulnerable enemies take +50% damage.
-          Burn &amp; Poison tick before they act. Block resets each turn.</div>
-      </aside>
     </main>
   </div>`;
 }
@@ -374,7 +377,8 @@ function overlayShell(run, inner, cls = "") {
 export function rewardHtml(run) {
   const reward = run.pendingReward;
   const cards = reward.cards.map((id) =>
-    cardHtml({ uid: 0, id, upgraded: false }, { action: "reward-card" })).join("");
+    cardHtml({ uid: 0, id, upgraded: Boolean(reward.upgraded?.includes(id)) },
+      { action: "reward-card" })).join("");
   const relicLine = reward.relic
     ? `<div class="relic-banner">${RELICS[reward.relic].icon}
         <b>${esc(RELICS[reward.relic].name)}</b> — ${esc(RELICS[reward.relic].text)}</div>`
@@ -383,7 +387,9 @@ export function rewardHtml(run) {
     <h1 class="overlay-title victory-title">🏆 VICTORY!</h1>
     <p class="overlay-sub">The room is ash. You loot <b class="gold-text">◉ ${reward.gold} gold</b>.</p>
     ${relicLine}
-    <h2 class="choose-label">Choose a card for your deck</h2>
+    ${reward.potion ? `<div class="relic-banner">${POTIONS[reward.potion].icon}
+      Potion found: <b>${esc(POTIONS[reward.potion].name)}</b> — ${esc(POTIONS[reward.potion].text)}</div>` : ""}
+    <h2 class="choose-label">Choose a card for your deck <span class="dim">(or skip to stay lean)</span></h2>
     <div class="choice-row">${cards}</div>
     <button class="ghost-btn" data-action="reward-skip">Skip — keep the deck lean</button>`);
 }
