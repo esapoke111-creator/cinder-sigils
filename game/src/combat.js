@@ -25,6 +25,7 @@ export function spawnEnemy(typeId, floor, nodeType, rng) {
     vulnerable: 0, weak: 0, burn: 0, poison: 0,
     pattern: base.pattern, patternIndex: 0,
     intent: base.pattern[0], dead: false, flash: 0,
+    enraged: false, phase2: false,
   };
 }
 
@@ -35,12 +36,17 @@ export function createCombat(run, enemyIds, rng) {
     drawPile: shuffle(run.deck, rng),
     hand: [], discardPile: [], exhaustPile: [],
     energy: 0, maxEnergy: 3, block: 0, strength: 0, plated: 0,
-    vulnerable: 0, weak: 0, turn: 0,
+    vulnerable: 0, weak: 0, turn: 0, thorns: 0, burnAmp: false,
+    combo: 0, comboBonusUsed: false, comboDouble: false,
     selectedUid: null, locked: false, over: false, won: false,
     nodeType: node?.type ?? "battle",
   };
   if (run.relics.includes("warDrum")) combat.strength += 1;
   if (run.relics.includes("stoneIdol")) combat.block += 6;
+  if (run.relics.includes("ashCrown")) {
+    combat.maxEnergy += 1;
+    for (const enemy of combat.enemies) enemy.strength += 1;
+  }
   run.combat = combat;
   return combat;
 }
@@ -68,6 +74,9 @@ export function startPlayerTurn(run, rng, hooks = {}) {
   c.turn += 1;
   c.block = c.plated;
   c.energy = c.maxEnergy;
+  c.combo = 0;
+  c.comboBonusUsed = false;
+  c.comboDouble = false;
   if (c.turn === 1 && run.relics.includes("brassBell")) c.energy += 1;
   const draw = 5 + (c.turn === 1 && run.relics.includes("deepPocket") ? 1 : 0);
   drawCards(run, draw, rng, hooks);
@@ -99,6 +108,7 @@ export function damageEnemy(run, enemy, raw, hooks = {}, { ignoreBlock = false }
     }
   } else if (hpDamage > 0) {
     hooks.sfx?.(hpDamage >= 14 ? "bigHit" : "hit");
+    checkEnrageAndPhase(run, enemy, hooks);
   }
   return hpDamage;
 }
@@ -123,8 +133,16 @@ export function damagePlayer(run, raw, hooks = {}, attacker = null) {
   } else {
     hooks.log?.("Your Block holds. No damage taken.");
   }
-  if (attacker && !attacker.dead && run.relics.includes("thornCharm")) {
-    damageEnemy(run, attacker, 3, hooks, { ignoreBlock: true });
+  const thorns = (run.relics.includes("thornCharm") ? 3 : 0) + (c.thorns ?? 0);
+  if (attacker && !attacker.dead && thorns > 0) {
+    damageEnemy(run, attacker, thorns, hooks, { ignoreBlock: true });
+  }
+  if (run.hp <= 0 && run.relics.includes("phoenixFeather") && !run.phoenixUsed) {
+    run.phoenixUsed = true;
+    run.hp = Math.ceil(run.maxHp * 0.3);
+    hooks.float?.("player", "🪶 REVIVED!", "heal");
+    hooks.log?.("🪶 The Phoenix Feather burns — you rise at 30% HP!");
+    hooks.sfx?.("victory");
   }
   if (run.hp <= 0) {
     run.hp = 0;
@@ -197,6 +215,16 @@ export function playCard(run, cardUid, targetUid, rng, hooks = {}) {
     hooks.sfx?.("heal");
   }
   if (def.energy) c.energy += cardValue(card, "energy");
+  if (def.thorns) {
+    c.thorns += cardValue(card, "thorns");
+    hooks.float?.("player", `🌵 Thorns ${c.thorns}`, "buff");
+  }
+  if (def.burnAmp) {
+    c.burnAmp = true;
+    hooks.float?.("player", "❤️‍🔥 Burn ×2", "buff");
+    hooks.sfx?.("power");
+  }
+  if (def.comboDouble) c.comboDouble = true;
 
   for (const enemy of targets) {
     if (enemy.dead) continue;
@@ -225,6 +253,7 @@ export function playCard(run, cardUid, targetUid, rng, hooks = {}) {
   }
 
   if (def.draw) drawCards(run, cardValue(card, "draw"), rng, hooks);
+  advanceCombo(run, rng, hooks);
   if (def.exhaust) c.exhaustPile.push(card);
   else c.discardPile.push(card);
   checkCombatEnd(run);
@@ -250,7 +279,7 @@ export function enemyAct(run, enemy, hooks = {}) {
   }
   if (enemy.burn > 0) {
     hooks.log?.(`${enemy.name} burns.`);
-    damageEnemy(run, enemy, enemy.burn, hooks, { ignoreBlock: true });
+    damageEnemy(run, enemy, enemy.burn * (c.burnAmp ? 2 : 1), hooks, { ignoreBlock: true });
     enemy.burn = Math.max(0, enemy.burn - 1);
     if (enemy.dead || checkCombatEnd(run)) return;
   }
@@ -318,4 +347,71 @@ export function goldForWin(run, rng) {
     : 18 + Math.floor(rng() * 18) + run.floor * 2;
   if (run.relics.includes("luckyCoin")) gold = Math.round(gold * 1.4);
   return gold;
+}
+
+// Elites enrage and the boss ignites Phase 2 below half HP: the fight
+// visibly changes instead of just getting shorter.
+export function checkEnrageAndPhase(run, enemy, hooks = {}) {
+  if (enemy.dead || enemy.hp > enemy.maxHp / 2) return;
+  if (enemy.boss && !enemy.phase2) {
+    enemy.phase2 = true;
+    enemy.strength += 2;
+    enemy.block += 10;
+    hooks.float?.(`e${enemy.uid}`, "🔥 PHASE 2!", "crit");
+    hooks.log?.("The Archivist ignites! Phase 2: +2 Strength, +10 Block.");
+    hooks.sfx?.("bigHit");
+  } else if (run.combat?.nodeType === "elite" && !enemy.enraged) {
+    enemy.enraged = true;
+    enemy.strength += 2;
+    hooks.float?.(`e${enemy.uid}`, "💢 ENRAGED!", "crit");
+    hooks.log?.(`${enemy.name} enrages below half HP (+2 Strength)!`);
+    hooks.sfx?.("power");
+  }
+}
+
+// Potions are free actions: drink one any time on your turn.
+export function usePotion(run, slot, rng, hooks = {}) {
+  const c = run.combat;
+  const id = run.potions?.[slot];
+  if (!id || !c || c.locked || c.over) return { ok: false };
+  run.potions[slot] = null;
+  if (id === "emberDraught") {
+    hooks.log?.("🧪 Ember Draught shatters over every enemy!");
+    for (const enemy of livingEnemies(run)) damageEnemy(run, enemy, 12, hooks);
+  } else if (id === "tonic") {
+    c.block += 12;
+    hooks.float?.("player", "⛨ +12", "blocked");
+    hooks.log?.("🍶 Iron Tonic: +12 Block.");
+    hooks.sfx?.("block");
+  } else if (id === "elixir") {
+    c.energy += 2;
+    drawCards(run, 2, rng, hooks);
+    hooks.float?.("player", "⚡ +2 Energy", "buff");
+    hooks.log?.("✨ Star Elixir: +2 Energy, draw 2.");
+    hooks.sfx?.("power");
+  } else if (id === "salve") {
+    const healed = Math.min(run.maxHp - run.hp, 15);
+    run.hp += healed;
+    hooks.float?.("player", `+${healed} HP`, "heal");
+    hooks.log?.(`🩹 Mend Salve: +${healed} HP.`);
+    hooks.sfx?.("heal");
+  }
+  checkCombatEnd(run);
+  return { ok: true };
+}
+
+// Sigil Combo: chaining 3 cards in one turn refunds Energy and a draw,
+// rewarding cheap-card engines and careful sequencing.
+export function advanceCombo(run, rng, hooks = {}) {
+  const c = run.combat;
+  c.combo += c.comboDouble ? 2 : 1;
+  if (c.combo >= 3 && !c.comboBonusUsed) {
+    c.comboBonusUsed = true;
+    c.energy += 1;
+    if (run.relics.includes("comboCharm")) c.block += 4;
+    drawCards(run, 1, rng, hooks);
+    hooks.float?.("player", "🔥 COMBO! ⚡+1", "buff");
+    hooks.log?.("🔥 Sigil Combo ×3: +1 Energy, draw 1!");
+    hooks.sfx?.("power");
+  }
 }

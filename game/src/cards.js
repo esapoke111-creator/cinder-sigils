@@ -68,6 +68,29 @@ export const CARD_LIBRARY = {
   grandCleave: { name: "Grand Cleave", cost: 2, type: "Attack", rarity: "rare", icon: "🪓", hue: 10,
                  text: "Deal 11 damage to ALL enemies.", upText: "Deal 15 damage to ALL enemies.",
                  damage: 11, upDamage: 15, all: true },
+  wildfire:    { name: "Wildfire", cost: 2, type: "Attack", rarity: "uncommon", icon: "🌋", hue: 22,
+                 text: "Deal 6 damage to ALL. Apply 2 Burn to ALL.",
+                 upText: "Deal 8 damage to ALL. Apply 3 Burn to ALL.",
+                 damage: 6, upDamage: 8, burn: 2, upBurn: 3, all: true },
+  adrenaline:  { name: "Adrenaline", cost: 0, type: "Skill", rarity: "uncommon", icon: "💉", hue: 95,
+                 text: "Gain 1 Energy. Draw 1. Exhaust.", upText: "Gain 1 Energy. Draw 2. Exhaust.",
+                 energy: 1, draw: 1, upDraw: 2, exhaust: true },
+  thornmail:   { name: "Thornmail Sigil", cost: 1, type: "Power", rarity: "uncommon", icon: "🌵", hue: 120,
+                 text: "Gain 7 Block and 2 Thorns. Exhaust.",
+                 upText: "Gain 10 Block and 3 Thorns. Exhaust.",
+                 block: 7, upBlock: 10, thorns: 2, upThorns: 3, exhaust: true },
+  cinderHeart: { name: "Cinder Heart", cost: 2, type: "Power", rarity: "rare", icon: "❤️‍🔥", hue: 8,
+                 text: "Your Burn ticks twice as hard. Exhaust.",
+                 upText: "Your Burn ticks twice as hard. Draw 1. Exhaust.",
+                 burnAmp: true, draw: 0, upDraw: 1, exhaust: true },
+  phoenixRite: { name: "Phoenix Rite", cost: 2, type: "Skill", rarity: "rare", icon: "🕊", hue: 36,
+                 text: "Deal 10 damage. Heal 6. Exhaust.",
+                 upText: "Deal 14 damage. Heal 9. Exhaust.",
+                 damage: 10, upDamage: 14, heal: 6, upHeal: 9, exhaust: true },
+  echoSigil:   { name: "Echo Sigil", cost: 1, type: "Skill", rarity: "rare", icon: "🔁", hue: 205,
+                 text: "Draw 2. Your Combo counts double this turn. Exhaust.",
+                 upText: "Draw 3. Your Combo counts double this turn. Exhaust.",
+                 draw: 2, upDraw: 3, comboDouble: true, exhaust: true },
 };
 
 export const STARTER_DECK = [
@@ -87,7 +110,23 @@ export const RELICS = {
   deepPocket: { name: "Deep Pocket", icon: "▣", text: "Draw 1 extra card on the first turn." },
   stoneIdol:  { name: "Stone Idol", icon: "♜", text: "Start each fight with 6 Block." },
   fangAmulet: { name: "Fang Amulet", icon: "🦷", text: "Heal 2 HP whenever an enemy dies." },
+  comboCharm: { name: "Combo Charm", icon: "🧿", text: "Sigil Combo bonus also grants 4 Block." },
+  phoenixFeather: { name: "Phoenix Feather", icon: "🪶", text: "Once per run, revive at 30% HP instead of dying." },
+  alchemistBelt: { name: "Alchemist Belt", icon: "🧪", text: "Gain a random potion after every elite fight." },
+  ashCrown:   { name: "Ash Crown", icon: "👑", text: "+1 max Energy. Enemies start with +1 Strength." },
 };
+
+export const POTIONS = {
+  emberDraught: { name: "Ember Draught", icon: "🧪", text: "Deal 12 damage to ALL enemies." },
+  tonic:        { name: "Iron Tonic", icon: "🍶", text: "Gain 12 Block." },
+  elixir:       { name: "Star Elixir", icon: "✨", text: "Gain 2 Energy and draw 2." },
+  salve:        { name: "Mend Salve", icon: "🩹", text: "Heal 15 HP." },
+};
+
+export function rollPotion(rng) {
+  const ids = Object.keys(POTIONS);
+  return ids[Math.floor(rng() * ids.length)];
+}
 
 let nextUid = 1;
 export function makeCard(id, upgraded = false) {
