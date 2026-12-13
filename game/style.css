@@ -595,3 +595,19 @@ button:disabled { cursor: default; opacity: 0.55; }
   inset 0 -46px 54px rgba(0,0,0,0.42); }
 .intent { box-shadow: 0 4px 14px rgba(0,0,0,0.55); }
 .hand .card { box-shadow: 0 10px 22px rgba(0,0,0,0.5); }
+
+/* Wow pass: hero spotlight, readable intents, glowing title */
+.hud-title { text-shadow: 0 0 14px rgba(255,150,60,0.85), 0 2px 0 rgba(0,0,0,0.6);
+  letter-spacing: 0.06em; }
+.enemy-art { position: relative; }
+.enemy-art::before {
+  content: ""; position: absolute; inset: 6% 12% 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255,170,80,0.34), transparent 68%);
+}
+.enemy-svg { position: relative; transform: scale(1.07); transform-origin: bottom center; }
+.intent { font-size: 1.06em; border-width: 2px; }
+.intent-attack { background: linear-gradient(180deg, #7a1f1f, #4d1212);
+  border-color: #ff9a7a; color: #ffe9dd; }
+.card-cost { box-shadow: 0 0 0 2px rgba(255,255,255,0.35), 0 4px 10px rgba(0,0,0,0.5); }
+.end-turn { box-shadow: 0 0 22px rgba(255,160,60,0.45); }
