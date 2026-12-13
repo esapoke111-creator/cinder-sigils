@@ -587,3 +587,36 @@ button:disabled { cursor: default; opacity: 0.55; }
 .hand .card-text { line-height: 1.18; }
 
 .enemy.boss .enemy-svg { height: 166px; }
+
+/* CC0 sprite staging: pedestal glow, idle bob, ember-aligned player */
+.sprite-stage {
+  position: relative; display: grid; place-items: end center;
+  height: 182px; width: 100%;
+}
+.sprite-stage::after {
+  content: ""; position: absolute; bottom: 2px; left: 50%;
+  width: 168px; height: 34px; transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255,150,70,0.5), rgba(255,110,40,0.12) 62%, transparent 72%);
+}
+.sprite {
+  height: 176px; width: auto; image-rendering: pixelated; position: relative; z-index: 1;
+  filter: drop-shadow(0 16px 16px rgba(0,0,0,0.6)) saturate(1.12);
+  animation: sprite-bob 2.6s ease-in-out infinite;
+}
+.boss-stage { height: 196px; }
+.boss-stage .sprite { height: 192px; filter: drop-shadow(0 0 22px rgba(255,80,50,0.55))
+  drop-shadow(0 16px 16px rgba(0,0,0,0.65)) saturate(1.15); }
+.player-sprite { filter: drop-shadow(0 16px 16px rgba(0,0,0,0.6))
+  hue-rotate(-38deg) saturate(1.25); }
+@keyframes sprite-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+.enemy.targetable .sprite { filter: drop-shadow(0 0 18px rgba(255,209,102,0.9))
+  drop-shadow(0 16px 16px rgba(0,0,0,0.6)); }
+
+.sprite-stage { height: 164px; }
+.sprite { height: 158px; }
+.boss-stage { height: 176px; }
+.boss-stage .sprite { height: 172px; }
