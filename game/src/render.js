@@ -56,21 +56,8 @@ export function hpBar(hp, maxHp, cls = "") {
     <span>${hp} / ${maxHp}</span></div>`;
 }
 
-// Character sprites: Kenney "Tiny Dungeon" (CC0 1.0, kenney.nl), one
-// sprite per enemy kind, staged on a glowing pedestal. See
-// game/assets/LICENSE-KENNEY.txt. The SVG silhouettes below remain as a
-// fallback style reference.
-const SPRITES = {
-  mite: "tile_0122", wraith: "tile_0121", ox: "tile_0109", hag: "tile_0111",
-  knight: "tile_0096", serpent: "tile_0120", choir: "tile_0108", boss: "tile_0110",
-};
+// Original geometric creature art, one silhouette per enemy kind.
 export function enemyArt(enemy) {
-  const sprite = SPRITES[enemy.kind] ?? "tile_0122";
-  return `<span class="sprite-stage ${enemy.boss ? "boss-stage" : ""}">
-    <img class="sprite" src="assets/${sprite}.png" alt="${esc(enemy.name)}">
-  </span>`;
-}
-function enemyArtSvgFallback(enemy) {
   const h = enemy.hue;
   const body = `hsl(${h} 65% 46%)`;
   const dark = `hsl(${h} 70% 26%)`;
@@ -167,11 +154,6 @@ function enemyArtSvgFallback(enemy) {
 }
 
 export function playerArt() {
-  return `<span class="sprite-stage player-stage">
-    <img class="sprite player-sprite" src="assets/tile_0084.png" alt="The Sigil Keeper">
-  </span>`;
-}
-function playerArtSvgFallback() {
   return `<svg viewBox="0 0 180 165" class="enemy-svg" role="img" aria-label="The Sigil Keeper">
     <path d="M90 18 Q136 44 130 102 L140 158 L40 158 L50 102 Q44 44 90 18Z" fill="#27354d"/>
     <path d="M90 18 Q136 44 130 102 L136 140 Q108 66 90 42 Q72 66 44 140 L50 102 Q44 44 90 18Z"

@@ -49,9 +49,4 @@ MIT licensed.
 - Full-width burning-library stage with named relic/potion/combo trays and a
   stair-progress strip, so the whole run state reads at a glance.
 
-## Credits
-
-Character sprites are from **Tiny Dungeon by Kenney** (kenney.nl), released
-under **CC0 1.0 Universal** — free for any use, no attribution required;
-credited here with thanks. See `game/assets/LICENSE-KENNEY.txt`.
-All code, card/enemy design, names, UI, scene art, and sounds are original.
+All art, code, card/enemy design, names, UI, scene art, and sounds are original.
