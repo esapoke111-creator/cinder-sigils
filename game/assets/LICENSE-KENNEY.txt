@@ -1,7 +1,0 @@
-Character sprites in this folder are from "Tiny Dungeon" by Kenney
-(https://kenney.nl/assets/tiny-dungeon), released under Creative Commons
-Zero (CC0 1.0 Universal): https://creativecommons.org/publicdomain/zero/1.0/
-
-CC0 allows use in any project, including commercial ones, with no
-attribution required. Credit is given here anyway, with thanks.
-All other art, code, names, and sounds in Cinder Sigils are original.
