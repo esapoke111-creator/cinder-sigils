@@ -337,6 +337,7 @@ button:disabled { cursor: default; opacity: 0.55; }
   border: 2.5px solid var(--line); background: var(--panel); }
 .ghost-btn:hover { border-color: var(--ember-2); color: var(--ember-2); }
 .title-cards { display: flex; justify-content: center; gap: 14px; margin: 24px 0 6px; }
+.title-cards .card { height: 224px; }
 .title-cards .card { transform: rotate(-3deg); }
 .title-cards .card:nth-child(2) { transform: translateY(-12px); }
 .title-cards .card:nth-child(3) { transform: rotate(3deg); }
@@ -581,3 +582,8 @@ button:disabled { cursor: default; opacity: 0.55; }
 .combo-meter .combo-label { font-size: 10px; max-width: 52px; line-height: 1.15; }
 .card-art { height: 58px; }
 .card-text { font-size: 14px; }
+
+.hand .card-art { height: 50px; }
+.hand .card-text { line-height: 1.18; }
+
+.enemy.boss .enemy-svg { height: 166px; }

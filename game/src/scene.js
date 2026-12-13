@@ -68,7 +68,7 @@ export function backdropSvg(floor, nodeType) {
     ${boss ? `<g fill="#ff7a3d" opacity="0.8">
       ${[120, 300, 520, 760, 980].map((x, i) => `<path d="M${x} 330 Q${x + 16} ${268 - i * 9}
         ${x + 4} 226 Q${x + 34} 282 ${x + 30} 330Z"/>`).join("")}</g>` : ""}
-    <text x="36" y="52" class="backdrop-floor">FLOOR ${floor}${boss ? " · FINAL BOSS" : ""}</text>
+    <text x="36" y="96" class="backdrop-floor">FLOOR ${floor}${boss ? " · FINAL BOSS" : ""}</text>
   </svg>`;
 }
 

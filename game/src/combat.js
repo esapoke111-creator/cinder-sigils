@@ -252,7 +252,7 @@ export function playCard(run, cardUid, targetUid, rng, hooks = {}) {
     }
   }
 
-  if (def.draw) drawCards(run, cardValue(card, "draw"), rng, hooks);
+  if (cardValue(card, "draw") > 0) drawCards(run, cardValue(card, "draw"), rng, hooks);
   advanceCombo(run, rng, hooks);
   if (def.exhaust) c.exhaustPile.push(card);
   else c.discardPile.push(card);
@@ -275,13 +275,13 @@ export function enemyAct(run, enemy, hooks = {}) {
     hooks.log?.(`Poison eats at ${enemy.name}.`);
     damageEnemy(run, enemy, enemy.poison, hooks, { ignoreBlock: true });
     enemy.poison = Math.max(0, enemy.poison - 1);
-    if (enemy.dead || checkCombatEnd(run)) return;
+    if (checkCombatEnd(run) || enemy.dead) return;
   }
   if (enemy.burn > 0) {
     hooks.log?.(`${enemy.name} burns.`);
     damageEnemy(run, enemy, enemy.burn * (c.burnAmp ? 2 : 1), hooks, { ignoreBlock: true });
     enemy.burn = Math.max(0, enemy.burn - 1);
-    if (enemy.dead || checkCombatEnd(run)) return;
+    if (checkCombatEnd(run) || enemy.dead) return;
   }
   enemy.block = 0;
   const intent = enemy.intent;

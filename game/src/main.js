@@ -464,7 +464,15 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Enter") { endTurn(); return; }
   const index = Number(event.key) - 1;
   const card = run.combat.hand[index];
-  if (card) clickCard(card.uid);
+  if (!card) return;
+  // Number keys play the card outright (as the hint promises): targeted
+  // cards hit the lowest-HP living enemy; mouse users can still aim.
+  if (needsTarget(card) && CARD_LIBRARY[card.id].cost <= run.combat.energy) {
+    const target = run.combat.enemies.filter((e) => !e.dead)
+      .sort((a, b) => a.hp - b.hp)[0];
+    if (target) { tryPlay(card.uid, target.uid); return; }
+  }
+  clickCard(card.uid);
 });
 
 // Rich mid-run states so the game's own screenshots show a real climb.
